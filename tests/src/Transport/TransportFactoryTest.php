@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Nip\Mail\Tests\Transport;
 
-use InvalidArgumentException;
 use Nip\Mail\Tests\AbstractTest;
 use Nip\Mail\Transport\TransportFactory;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
@@ -47,7 +46,7 @@ class TransportFactoryTest extends AbstractTest
 
     public function testSmtpUnknownAuthMode()
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         (new TransportFactory())->fromConfig([
             'transport' => 'smtp',

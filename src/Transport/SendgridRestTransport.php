@@ -1,9 +1,9 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Nip\Mail\Transport;
 
-use Exception;
 use Html2Text\Html2Text;
 use Nip\Mail\Message;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -21,12 +21,10 @@ use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Part\DataPart;
 
 /**
- * Class SendgridTransport
- * @package Nip\Mail\Transport
+ * Class SendgridTransport.
  */
 class SendgridRestTransport extends AbstractTransport
 {
-    /** @var string|null */
     protected ?string $apiKey = null;
 
     public function __construct(?EventDispatcherInterface $dispatcher = null, ?LoggerInterface $logger = null)
@@ -34,9 +32,6 @@ class SendgridRestTransport extends AbstractTransport
         parent::__construct($dispatcher, $logger);
     }
 
-    /**
-     * @return null|string
-     */
     public function getApiKey(): ?string
     {
         return $this->apiKey;
@@ -51,7 +46,7 @@ class SendgridRestTransport extends AbstractTransport
 
         $message = $message->getOriginalMessage();
 
-        /** @var Message $message */
+        /* @var Message $message */
         $this->populateSenders($message, $mail);
         $this->populatePersonalization($message, $mail);
         $this->populateContent($message, $mail);
@@ -60,10 +55,7 @@ class SendgridRestTransport extends AbstractTransport
         $this->sendApiCall($mail);
     }
 
-
     /**
-     * @param \Symfony\Component\Mime\Message $message
-     * @param Mail $mail
      * @throws SendGrid\Mail\TypeException
      */
     protected function populateSenders(\Symfony\Component\Mime\Message $message, Mail $mail)
@@ -78,13 +70,9 @@ class SendgridRestTransport extends AbstractTransport
         foreach ($reply as $address) {
             $mail->setReplyTo($address->getAddress(), $address->getName());
         }
-
-
     }
 
     /**
-     * @param Message $message
-     * @param Mail $mail
      * @throws SendGrid\Mail\TypeException
      */
     protected function populatePersonalization(Message $message, Mail $mail)
@@ -94,15 +82,13 @@ class SendgridRestTransport extends AbstractTransport
         foreach ($emailsTos as $emailTo) {
             $personalization = $this->generatePersonalization($emailTo, $message, $personalizationIndex);
             $mail->addPersonalization($personalization);
-            $personalizationIndex++;
+            ++$personalizationIndex;
         }
     }
 
     /**
-     * @param Address $emailTo
-     * @param Message $message
-     * @param integer $i
-     * @return Personalization
+     * @param int $i
+     *
      * @throws SendGrid\Mail\TypeException
      */
     protected function generatePersonalization(Address $emailTo, Message $message, $i): Personalization
@@ -129,16 +115,14 @@ class SendgridRestTransport extends AbstractTransport
             if (is_array($value)) {
                 $value = $value[$i];
             }
-            $value = (string)$value;
-            $personalization->addSubstitution('{{' . $varKey . '}}', $value);
+            $value = (string) $value;
+            $personalization->addSubstitution('{{'.$varKey.'}}', $value);
         }
 
         return $personalization;
     }
 
     /**
-     * @param Message $message
-     * @param Mail $mail
      * @throws SendGrid\Mail\TypeException
      */
     protected function populateContent(Message $message, Mail $mail)
@@ -155,16 +139,16 @@ class SendgridRestTransport extends AbstractTransport
 
         // SendGrid refuses empty contents
         if (!empty($bodyText)) {
-            $mail->addContent(new Content("text/plain", $bodyText));
+            $mail->addContent(new Content('text/plain', $bodyText));
         }
         if (!empty($bodyHtml)) {
-            $mail->addContent(new Content("text/html", $bodyHtml));
+            $mail->addContent(new Content('text/html', $bodyHtml));
         }
     }
 
     /**
-     * @param DataPart $attachment
      * @param Mail $mail
+     *
      * @throws SendGrid\Mail\TypeException
      */
     protected function addAttachment(DataPart $attachment, $mail)
@@ -186,24 +170,19 @@ class SendgridRestTransport extends AbstractTransport
         $mail->addAttachment($sgAttachment);
     }
 
-    /**
-     * @param Message $message
-     * @param $mail
-     */
     protected function populateCustomArg(Message $message, $mail)
     {
         $args = $message->getCustomArgs();
         foreach ($args as $key => $value) {
-            if ($key == 'category') {
+            if ('category' == $key) {
                 $mail->addCategory($value);
             } else {
-                $mail->addCustomArg($key, (string)$value);
+                $mail->addCustomArg($key, (string) $value);
             }
         }
     }
 
     /**
-     * @return bool
      * @throws TransportException
      */
     protected function sendApiCall($mail): bool
@@ -211,40 +190,31 @@ class SendgridRestTransport extends AbstractTransport
         $sendGrid = $this->createApi();
         try {
             $response = $sendGrid->send($mail);
-        } catch (Exception $exception) {
-            throw new TransportException(
-                'Error sending email Code [' . $exception->getMessage() . ']',
-                0,
-                $exception
-            );
+        } catch (\Exception $exception) {
+            throw new TransportException('Error sending email Code ['.$exception->getMessage().']', 0, $exception);
         }
 
-        if ($response->statusCode() == '202') {
+        if ('202' == $response->statusCode()) {
             return true;
-        } else {
-            throw new TransportException(
-                'Error sending email Code [' . $response->statusCode() . ']. '
-                . 'HEADERS [' . implode(', ', array_filter((array) $response->headers())) . ']. '
-                . $response->body()
-            );
         }
+        throw new TransportException('Error sending email Code ['.$response->statusCode().']. HEADERS ['.implode(', ', array_filter((array) $response->headers())).']. '.$response->body());
     }
 
     /**
-     * @return SendGrid
      * @throws TransportException
      */
-    protected function createApi(): SendGrid
+    protected function createApi(): \SendGrid
     {
-        if ($this->getApiKey() === null) {
+        if (null === $this->getApiKey()) {
             throw new TransportException('Cannot create instance of \SendGrid while API key is NULL');
         }
 
-        return new SendGrid($this->getApiKey());
+        return new \SendGrid($this->getApiKey());
     }
 
     /**
      * @param string $apiKey
+     *
      * @return $this
      */
     public function setApiKey($apiKey): self

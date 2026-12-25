@@ -1,9 +1,9 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Nip\Mail\Transport;
 
-use InvalidArgumentException;
 use Symfony\Component\Mailer\Bridge\Amazon\Transport\SesTransportFactory;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mailer\Transport\Dsn;
@@ -21,16 +21,14 @@ use Symfony\Component\Mailer\Transport\TransportInterface;
 class TransportFactory
 {
     /**
-     * @param string $name
-     *
      * @return AbstractTransport
      */
     public function fromConfig($config)
     {
         $name = $config['transport'];
 
-        if ('' === trim($name) || !method_exists($this, $method = 'create' . ucfirst($name) . 'Transport')) {
-            throw new InvalidArgumentException("Unsupported mail transport [{$name}].");
+        if ('' === trim($name) || !method_exists($this, $method = 'create'.ucfirst($name).'Transport')) {
+            throw new \InvalidArgumentException("Unsupported mail transport [{$name}].");
         }
 
         return $this->{$method}($config);
@@ -62,6 +60,7 @@ class TransportFactory
                 'region' => $config['region'] ?? null,
             ]
         );
+
         return (new SesTransportFactory())->create($dsn);
     }
 
@@ -79,9 +78,9 @@ class TransportFactory
             (int) ($config['port'] ?? 0)
         );
 
-//        if (!empty($config['encryption'])) {
-//            $transport->setEncryption($config['encryption']);
-//        }
+        //        if (!empty($config['encryption'])) {
+        //            $transport->setEncryption($config['encryption']);
+        //        }
 
         // Once we have the transport we will check for the presence of a username
         // and password. If we have it we will set the credentials on the Swift
@@ -140,6 +139,6 @@ class TransportFactory
                 return new XOAuth2Authenticator();
         }
 
-        throw new InvalidArgumentException("Unsupported SMTP auth mode [{$mode}].");
+        throw new \InvalidArgumentException("Unsupported SMTP auth mode [{$mode}].");
     }
 }

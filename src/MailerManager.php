@@ -2,7 +2,6 @@
 
 namespace Nip\Mail;
 
-use InvalidArgumentException;
 use Nip\Config\Utils\PackageHasConfigTrait;
 use Nip\Container\Utility\Container;
 use Nip\Mail\Transport\TransportFactory;
@@ -16,7 +15,7 @@ class MailerManager implements MailerInterface
 {
     use PackageHasConfigTrait;
 
-    protected $transportManager = null;
+    protected $transportManager;
 
     /**
      * The array of resolved mailers.
@@ -81,7 +80,7 @@ class MailerManager implements MailerInterface
         $config = static::getPackageConfig('mailers.'.$name);
 
         if (is_null($config)) {
-            throw new InvalidArgumentException("Mailer [{$name}] is not defined.");
+            throw new \InvalidArgumentException("Mailer [{$name}] is not defined.");
         }
 
         return $this->transportManager()->fromConfig($config->toArray());
@@ -89,8 +88,6 @@ class MailerManager implements MailerInterface
 
     /**
      * Get the default mail driver name.
-     *
-     * @return string
      */
     public function getDefaultDriver(): ?string
     {
@@ -100,9 +97,6 @@ class MailerManager implements MailerInterface
         return static::getPackageConfig('default');
     }
 
-    /**
-     * @return mixed
-     */
     public function transportManager()
     {
         if (null === $this->transportManager) {
@@ -112,9 +106,6 @@ class MailerManager implements MailerInterface
         return $this->transportManager;
     }
 
-    /**
-     * @param mixed $transportManager
-     */
     public function setTransportManager($transportManager): void
     {
         $this->transportManager = $transportManager;
@@ -125,17 +116,12 @@ class MailerManager implements MailerInterface
      *
      * @param string $method
      * @param array  $parameters
-     *
-     * @return mixed
      */
     public function __call($method, $parameters)
     {
         return $this->mailer()->$method(...$parameters);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     protected static function getPackageConfigName(): string
     {
         return MailServiceProvider::NAME;

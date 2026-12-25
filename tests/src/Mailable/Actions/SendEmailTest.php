@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Nip\Mail\Tests\Mailable\Actions;
@@ -8,12 +9,8 @@ use Nip\Mail\Message;
 use Nip\Mail\Tests\AbstractTest;
 use Symfony\Component\Mailer\MailerInterface;
 
-/**
- *
- */
 class SendEmailTest extends AbstractTest
 {
-
     public function testHandle()
     {
         $transport = \Mockery::mock(\Symfony\Component\Mailer\Transport\TransportInterface::class)->makePartial();
@@ -23,7 +20,7 @@ class SendEmailTest extends AbstractTest
 
         $mailer = new \Symfony\Component\Mailer\Mailer($transport);
 
-        $message = new \Nip\Mail\Message();
+        $message = new Message();
         $message->addTo('test1@gmail.com');
         $message->addTo('test2@gmail.com');
         $message->subject('test subject {{tag1}}{{tag2}}');
@@ -59,7 +56,7 @@ class SendEmailTest extends AbstractTest
         self::assertCount(2, $messages);
         foreach ($messages as $index => $sent) {
             self::assertCount(1, $sent->getTo());
-            self::assertSame('to' . ($index + 1) . '@example.com', $sent->getTo()[0]->getAddress());
+            self::assertSame('to'.($index + 1).'@example.com', $sent->getTo()[0]->getAddress());
             self::assertSame('from@example.com', $sent->getFrom()[0]->getAddress());
             self::assertSame('cc@example.com', $sent->getCc()[0]->getAddress());
             self::assertSame('bcc@example.com', $sent->getBcc()[0]->getAddress());

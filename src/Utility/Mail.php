@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Nip\Mail\Utility;
@@ -7,9 +8,6 @@ use Nip\Container\Utility\Container;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 
-/**
- *
- */
 class Mail
 {
     /**

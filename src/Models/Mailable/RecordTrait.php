@@ -51,9 +51,6 @@ trait RecordTrait
         $message->subject((string) $this->getSubject());
     }
 
-    /**
-     * @return ?string
-     */
     abstract public function getSubject(): ?string;
 
     /**
@@ -82,7 +79,7 @@ trait RecordTrait
     public function buildMailMessageMergeTags(&$message)
     {
         $mergeTags = $this->getMergeTags();
-        $content = $this->getSubject() . $this->getBody();
+        $content = $this->getSubject().$this->getBody();
         foreach ($mergeTags as $tag => $value) {
             $encapsulated = MergeTag::encapsulate($tag);
             if (false !== strpos($content, $encapsulated)) {

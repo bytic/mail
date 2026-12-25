@@ -6,9 +6,6 @@ namespace Nip\Mail\Utility;
 
 use Symfony\Component\Mime\Address as SymfonyAddress;
 
-/**
- *
- */
 class Address
 {
     public static function fromArray(array $addresses): array
@@ -30,10 +27,6 @@ class Address
         return SymfonyAddress::create($string);
     }
 
-    /**
-     * @param $email
-     * @param $name
-     */
     public static function create($email, $name = null): SymfonyAddress
     {
         return new SymfonyAddress($email, (string) $name);

@@ -7,7 +7,6 @@ namespace Nip\Mail\Tests\Transport;
 use Nip\Mail\Message;
 use Nip\Mail\Tests\AbstractTest;
 use Nip\Mail\Transport\SendgridRestTransport;
-use SendGrid;
 use SendGrid\Response;
 use Symfony\Component\Mailer\Exception\TransportException;
 
@@ -72,7 +71,7 @@ class SendgridRestTransportTest extends AbstractTest
 
     private function send(Message $message, ?Response $response = null): array
     {
-        $api = \Mockery::mock(SendGrid::class);
+        $api = \Mockery::mock(\SendGrid::class);
         $api->shouldReceive('send')->once()
             ->with(\Mockery::capture($mail))
             ->andReturn($response ?? new Response(202));
@@ -80,7 +79,7 @@ class SendgridRestTransportTest extends AbstractTest
         $transport = new class extends SendgridRestTransport {
             public $api;
 
-            protected function createApi(): SendGrid
+            protected function createApi(): \SendGrid
             {
                 return $this->api;
             }

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Nip\Mail\Mailable\Actions;
@@ -8,9 +9,6 @@ use Nip\Mail\Message;
 use Nip\Mail\Models\MergeTags\MergeTag;
 use Symfony\Component\Mailer\MailerInterface;
 
-/**
- *
- */
 class SendEmail extends Action
 {
     protected MailerInterface $mailer;
@@ -99,8 +97,6 @@ class SendEmail extends Action
     }
 
     /**
-     * @param array $mergeTags
-     * @param int $index
      * @return array
      */
     protected function makeSubstitutions(array $mergeTags, int $index)
@@ -110,9 +106,10 @@ class SendEmail extends Action
             if (is_array($value)) {
                 $value = $value[$index];
             }
-            $value = (string)$value;
+            $value = (string) $value;
             $substitutions[MergeTag::encapsulate($varKey)] = $value;
         }
+
         return $substitutions;
     }
 }

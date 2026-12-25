@@ -12,7 +12,7 @@ trait RecordTrait
     /**
      * @var array
      */
-    protected $mergeTags = null;
+    protected $mergeTags;
 
     /**
      * @param string $key
@@ -50,9 +50,6 @@ trait RecordTrait
         $this->setMergeTags($mergeTags);
     }
 
-    /**
-     * @return mixed
-     */
     protected function generateMergeTags()
     {
         return MergeTagsDbEncoder::decode($this->getMergeTagsDbFieldValue());
@@ -64,9 +61,6 @@ trait RecordTrait
         $this->{$field} = MergeTagsDbEncoder::encode($this->mergeTags);
     }
 
-    /**
-     * @return mixed
-     */
     protected function getMergeTagsDbFieldValue()
     {
         $field = $this->mergeTagsDbField;

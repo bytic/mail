@@ -10,8 +10,6 @@ trait MessageProxy
      * Dynamically call the default driver instance.
      *
      * @param array $parameters
-     *
-     * @return mixed
      */
     public function __call(string $method, $parameters)
     {
@@ -38,9 +36,6 @@ trait MessageProxy
     }
 
     /**
-     * @param $addresses
-     * @param $type
-     *
      * @return $this
      */
     protected function addAddresses($addresses, $type): self
@@ -54,8 +49,6 @@ trait MessageProxy
     }
 
     /**
-     * @param $addresses
-     *
      * @return Address[]
      */
     protected function addressesToArray($addresses): array
