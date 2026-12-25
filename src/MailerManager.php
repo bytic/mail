@@ -9,6 +9,7 @@ use Nip\Mail\Transport\TransportFactory;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\RawMessage;
 
 class MailerManager implements MailerInterface
@@ -24,7 +25,7 @@ class MailerManager implements MailerInterface
      */
     protected $mailers = [];
 
-    public function send(RawMessage $message, Envelope $envelope = null): void
+    public function send(RawMessage $message, ?Envelope $envelope = null): void
     {
         $this->mailer()->send($message, $envelope);
     }
@@ -64,21 +65,26 @@ class MailerManager implements MailerInterface
      */
     protected function resolve($name)
     {
+        return new Mailer($this->transport($name));
+    }
+
+    /**
+     * Create the transport configured for the given mailer.
+     *
+     * @param string|null $name
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function transport($name = null): TransportInterface
+    {
+        $name = $name ?: $this->getDefaultDriver();
         $config = static::getPackageConfig('mailers.'.$name);
 
         if (is_null($config)) {
             throw new InvalidArgumentException("Mailer [{$name}] is not defined.");
         }
 
-        $config = $config->toArray();
-        // Once we have created the mailer instance we will set a container instance
-        // on the mailer. This allows us to resolve mailer classes via containers
-        // for maximum testability on said classes instead of passing Closures.
-        $mailer = new Mailer(
-            $this->transportManager()->fromConfig($config),
-        );
-
-        return $mailer;
+        return $this->transportManager()->fromConfig($config->toArray());
     }
 
     /**

@@ -7,6 +7,11 @@ use InvalidArgumentException;
 use Symfony\Component\Mailer\Bridge\Amazon\Transport\SesTransportFactory;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mailer\Transport\Dsn;
+use Symfony\Component\Mailer\Transport\Smtp\Auth\AuthenticatorInterface;
+use Symfony\Component\Mailer\Transport\Smtp\Auth\CramMd5Authenticator;
+use Symfony\Component\Mailer\Transport\Smtp\Auth\LoginAuthenticator;
+use Symfony\Component\Mailer\Transport\Smtp\Auth\PlainAuthenticator;
+use Symfony\Component\Mailer\Transport\Smtp\Auth\XOAuth2Authenticator;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport as SmtpTransport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 
@@ -71,7 +76,7 @@ class TransportFactory
         // a developer has available. We will just pass this configured host.
         $transport = new SmtpTransport(
             $config['host'],
-            $config['port']
+            (int) ($config['port'] ?? 0)
         );
 
 //        if (!empty($config['encryption'])) {
@@ -84,7 +89,7 @@ class TransportFactory
         if (isset($config['username'])) {
             $transport->setUsername($config['username']);
 
-            $transport->setPassword($config['password']);
+            $transport->setPassword((string) ($config['password'] ?? ''));
         }
 
         return $this->configureSmtpTransport($transport, $config);
@@ -100,11 +105,11 @@ class TransportFactory
     protected function configureSmtpTransport($transport, array $config)
     {
         if (isset($config['stream'])) {
-            $transport->setStreamOptions($config['stream']);
+            $transport->getStream()->setStreamOptions($config['stream']);
         }
 
         if (isset($config['source_ip'])) {
-            $transport->setSourceIp($config['source_ip']);
+            $transport->getStream()->setSourceIp($config['source_ip']);
         }
 
         if (isset($config['local_domain'])) {
@@ -112,13 +117,29 @@ class TransportFactory
         }
 
         if (isset($config['timeout'])) {
-            $transport->setTimeout($config['timeout']);
+            $transport->getStream()->setTimeout((float) $config['timeout']);
         }
 
         if (isset($config['auth_mode'])) {
-            $transport->setAuthMode($config['auth_mode']);
+            $transport->setAuthenticators([$this->createSmtpAuthenticator($config['auth_mode'])]);
         }
 
         return $transport;
+    }
+
+    protected function createSmtpAuthenticator(string $mode): AuthenticatorInterface
+    {
+        switch (strtolower($mode)) {
+            case 'cram-md5':
+                return new CramMd5Authenticator();
+            case 'login':
+                return new LoginAuthenticator();
+            case 'plain':
+                return new PlainAuthenticator();
+            case 'xoauth2':
+                return new XOAuth2Authenticator();
+        }
+
+        throw new InvalidArgumentException("Unsupported SMTP auth mode [{$mode}].");
     }
 }

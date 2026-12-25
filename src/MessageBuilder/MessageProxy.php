@@ -34,7 +34,7 @@ trait MessageProxy
 
     public function addTo(...$addresses)
     {
-        $this->addAddresses($addresses, 'to');
+        return $this->addAddresses($addresses, 'to');
     }
 
     /**
@@ -48,7 +48,7 @@ trait MessageProxy
         $method = 'add'.ucfirst($type);
         $addresses = $this->addressesToArray($addresses);
 
-        $this->message->$type(...$addresses);
+        $this->message->$method(...$addresses);
 
         return $this;
     }
@@ -61,7 +61,7 @@ trait MessageProxy
     protected function addressesToArray($addresses): array
     {
         if (1 === count($addresses)) {
-            return [new Address($addresses[0])];
+            return [Address::create($addresses[0])];
         }
 
         if (2 === count($addresses)) {

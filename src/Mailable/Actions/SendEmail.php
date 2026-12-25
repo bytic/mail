@@ -5,6 +5,7 @@ namespace Nip\Mail\Mailable\Actions;
 
 use Bytic\Actions\Action;
 use Nip\Mail\Message;
+use Nip\Mail\Models\MergeTags\MergeTag;
 use Symfony\Component\Mailer\MailerInterface;
 
 /**
@@ -36,49 +37,44 @@ class SendEmail extends Action
         $this->mailer->send($message);
     }
 
+    /**
+     * Each "To" recipient gets their own copy, with their own merge tag values.
+     *
+     * @return Message[]
+     */
     protected function expandMessages(Message $message): array
     {
-        $emailsTos = $message->getTo();
-        $messages = [];
-        $index = 0;
-        $mergeTags = $message->getMergeTags();
+        $recipients = $message->getTo();
+        if ([] === $recipients && ($message->getCc() || $message->getBcc())) {
+            $recipients = [null];
+        }
 
-        foreach ($emailsTos as $emailTo) {
+        $messages = [];
+        foreach (array_values($recipients) as $index => $recipient) {
             $newMessage = $this->newMessage($message);
-            $newMessage->addTo($emailTo);
-            $this->replaceSubstitutions($newMessage, $mergeTags, $index);
+            if (null !== $recipient) {
+                $newMessage->to($recipient);
+            }
+            $this->replaceSubstitutions($newMessage, $message->getMergeTags(), $index);
             $messages[$index] = $newMessage;
-            $index++;
         }
 
         return $messages;
     }
 
     /**
-     * @param $message
-     * @return Message
+     * A copy of the message without its "To" recipients and merge tags.
      */
     protected function newMessage(Message $originalMessage): Message
     {
-        $message = new Message();
-        $message->from(...$originalMessage->getFrom());
-        $message->replyTo(...$originalMessage->getReplyTo());
-        $message->bcc(...$originalMessage->getBcc());
-        $message->subject((string) $originalMessage->getSubject());
-
-        $html = $originalMessage->getHtmlBody();
-        $text = $originalMessage->getTextBody();
-        if (empty($html) && empty($text)) {
+        if (empty($originalMessage->getHtmlBody()) && empty($originalMessage->getTextBody())) {
             throw new \InvalidArgumentException('Message must have at least a text or html body');
         }
-        $message->html($html);
-        $message->text($text);
 
-        $attachments = $originalMessage->getAttachments();
-        foreach ($attachments as $attachment) {
-            $message->addPart($attachment);
-        }
-        $message->setCustomArgs($originalMessage->getCustomArgs());
+        $message = clone $originalMessage;
+        $message->getHeaders()->remove('To');
+        $message->setMergeTags([]);
+
         return $message;
     }
 
@@ -86,20 +82,20 @@ class SendEmail extends Action
     {
         $substitutions = $this->makeSubstitutions($mergeTags, $index);
         $newMessage->subject(
-            strtr($newMessage->getSubject(), $substitutions)
+            strtr((string) $newMessage->getSubject(), $substitutions)
         );
 
         $html = $newMessage->getHtmlBody();
         if (is_string($html)) {
             $html = strtr($html, $substitutions);
         }
-        $newMessage->html($html);
+        $newMessage->html($html, $newMessage->getHtmlCharset() ?? 'utf-8');
 
         $text = $newMessage->getTextBody();
         if (is_string($text)) {
             $text = strtr($text, $substitutions);
         }
-        $newMessage->text($text);
+        $newMessage->text($text, $newMessage->getTextCharset() ?? 'utf-8');
     }
 
     /**
@@ -115,10 +111,8 @@ class SendEmail extends Action
                 $value = $value[$index];
             }
             $value = (string)$value;
-            $substitutions['{{' . $varKey . '}}'] = $value;
+            $substitutions[MergeTag::encapsulate($varKey)] = $value;
         }
         return $substitutions;
     }
-
 }
-

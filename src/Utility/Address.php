@@ -16,13 +16,10 @@ class Address
         $return = [];
         foreach ($addresses as $key => $value) {
             if (is_int($key)) {
-                $return[$key] = static::fromString($value);
+                $return[] = static::fromString($value);
                 continue;
             }
-            if (is_string($key) && is_string($value)) {
-                $return[] = static::create($key, $value);
-                continue;
-            }
+            $return[] = static::create($key, $value);
         }
 
         return $return;
@@ -39,6 +36,6 @@ class Address
      */
     public static function create($email, $name = null): SymfonyAddress
     {
-        return new SymfonyAddress($email, $name);
+        return new SymfonyAddress($email, (string) $name);
     }
 }

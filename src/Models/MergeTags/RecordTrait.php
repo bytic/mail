@@ -21,7 +21,7 @@ trait RecordTrait
      */
     public static function encapsulate($key)
     {
-        return '{{'.$key.'}}';
+        return MergeTag::encapsulate($key);
     }
 
     /**

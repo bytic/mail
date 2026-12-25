@@ -27,9 +27,9 @@ use Symfony\Component\Mime\Part\DataPart;
 class SendgridRestTransport extends AbstractTransport
 {
     /** @var string|null */
-    protected ?string $apiKey;
+    protected ?string $apiKey = null;
 
-    public function __construct(EventDispatcherInterface $dispatcher = null, LoggerInterface $logger = null)
+    public function __construct(?EventDispatcherInterface $dispatcher = null, ?LoggerInterface $logger = null)
     {
         parent::__construct($dispatcher, $logger);
     }
@@ -112,6 +112,10 @@ class SendgridRestTransport extends AbstractTransport
         $email = new To($emailTo->getAddress(), $emailTo->getName());
         $personalization->addTo($email);
 
+        foreach ($message->getCc() as $address) {
+            $personalization->addCc(new SendGrid\Mail\Cc($address->getAddress(), $address->getName()));
+        }
+
         $bcc = $message->getBcc();
         foreach ($bcc as $address) {
             $email = new SendGrid\Mail\Bcc($address->getAddress(), $address->getName());
@@ -145,13 +149,17 @@ class SendgridRestTransport extends AbstractTransport
         $bodyHtml = $message->getHtmlBody();
         $bodyText = $message->getTextBody();
 
-        $bodyText = $bodyText ?? (new Html2Text($bodyHtml))->getText();
+        if (empty($bodyText) && !empty($bodyHtml)) {
+            $bodyText = (new Html2Text($bodyHtml))->getText();
+        }
 
-        $content = new Content("text/plain", $bodyText);
-        $mail->addContent($content);
-
-        $content = new Content("text/html", $bodyHtml);
-        $mail->addContent($content);
+        // SendGrid refuses empty contents
+        if (!empty($bodyText)) {
+            $mail->addContent(new Content("text/plain", $bodyText));
+        }
+        if (!empty($bodyHtml)) {
+            $mail->addContent(new Content("text/html", $bodyHtml));
+        }
     }
 
     /**
@@ -168,11 +176,11 @@ class SendgridRestTransport extends AbstractTransport
         $sgAttachment = new Attachment();
         $sgAttachment->setContent(str_replace("\r\n", '', $attachment->bodyToString()));
         $sgAttachment->setType($headers->get('Content-Type')->getBody());
-        $sgAttachment->setFilename($filename);
+        $sgAttachment->setFilename($filename ?? 'attachment');
         $sgAttachment->setDisposition($disposition);
 
         if ('inline' === $disposition) {
-            $sgAttachment->setContentID($filename);
+            $sgAttachment->setContentID($filename ?? 'attachment');
         }
 
         $mail->addAttachment($sgAttachment);
@@ -205,7 +213,9 @@ class SendgridRestTransport extends AbstractTransport
             $response = $sendGrid->send($mail);
         } catch (Exception $exception) {
             throw new TransportException(
-                'Error sending email Code [' . $exception->getMessage() . ']'
+                'Error sending email Code [' . $exception->getMessage() . ']',
+                0,
+                $exception
             );
         }
 
@@ -214,7 +224,7 @@ class SendgridRestTransport extends AbstractTransport
         } else {
             throw new TransportException(
                 'Error sending email Code [' . $response->statusCode() . ']. '
-                . 'HEADERS [' . print_r($response->headers())
+                . 'HEADERS [' . implode(', ', array_filter((array) $response->headers())) . ']. '
                 . $response->body()
             );
         }
