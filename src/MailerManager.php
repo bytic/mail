@@ -2,20 +2,20 @@
 
 namespace Nip\Mail;
 
-use InvalidArgumentException;
 use Nip\Config\Utils\PackageHasConfigTrait;
 use Nip\Container\Utility\Container;
 use Nip\Mail\Transport\TransportFactory;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\RawMessage;
 
 class MailerManager implements MailerInterface
 {
     use PackageHasConfigTrait;
 
-    protected $transportManager = null;
+    protected $transportManager;
 
     /**
      * The array of resolved mailers.
@@ -24,7 +24,7 @@ class MailerManager implements MailerInterface
      */
     protected $mailers = [];
 
-    public function send(RawMessage $message, Envelope $envelope = null): void
+    public function send(RawMessage $message, ?Envelope $envelope = null): void
     {
         $this->mailer()->send($message, $envelope);
     }
@@ -64,27 +64,30 @@ class MailerManager implements MailerInterface
      */
     protected function resolve($name)
     {
+        return new Mailer($this->transport($name));
+    }
+
+    /**
+     * Create the transport configured for the given mailer.
+     *
+     * @param string|null $name
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function transport($name = null): TransportInterface
+    {
+        $name = $name ?: $this->getDefaultDriver();
         $config = static::getPackageConfig('mailers.'.$name);
 
         if (is_null($config)) {
-            throw new InvalidArgumentException("Mailer [{$name}] is not defined.");
+            throw new \InvalidArgumentException("Mailer [{$name}] is not defined.");
         }
 
-        $config = $config->toArray();
-        // Once we have created the mailer instance we will set a container instance
-        // on the mailer. This allows us to resolve mailer classes via containers
-        // for maximum testability on said classes instead of passing Closures.
-        $mailer = new Mailer(
-            $this->transportManager()->fromConfig($config),
-        );
-
-        return $mailer;
+        return $this->transportManager()->fromConfig($config->toArray());
     }
 
     /**
      * Get the default mail driver name.
-     *
-     * @return string
      */
     public function getDefaultDriver(): ?string
     {
@@ -94,9 +97,6 @@ class MailerManager implements MailerInterface
         return static::getPackageConfig('default');
     }
 
-    /**
-     * @return mixed
-     */
     public function transportManager()
     {
         if (null === $this->transportManager) {
@@ -106,9 +106,6 @@ class MailerManager implements MailerInterface
         return $this->transportManager;
     }
 
-    /**
-     * @param mixed $transportManager
-     */
     public function setTransportManager($transportManager): void
     {
         $this->transportManager = $transportManager;
@@ -119,17 +116,12 @@ class MailerManager implements MailerInterface
      *
      * @param string $method
      * @param array  $parameters
-     *
-     * @return mixed
      */
     public function __call($method, $parameters)
     {
         return $this->mailer()->$method(...$parameters);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     protected static function getPackageConfigName(): string
     {
         return MailServiceProvider::NAME;
