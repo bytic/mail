@@ -6,7 +6,10 @@ namespace Nip\Mail\Tests\Transport;
 
 use Nip\Mail\Tests\AbstractTest;
 use Nip\Mail\Transport\TransportFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Mailer\Transport\NullTransport;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mime\Email;
 
 class TransportFactoryTest extends AbstractTest
 {
@@ -42,6 +45,43 @@ class TransportFactoryTest extends AbstractTest
         self::assertSame(5.0, $transport->getStream()->getTimeout());
         self::assertSame('example.com', $transport->getLocalDomain());
         self::assertSame('', $transport->getPassword());
+    }
+
+    /**
+     * @dataProvider dataEncryption
+     */
+    #[DataProvider('dataEncryption')]
+    public function testSmtpEncryption($encryption, $port, bool $implicit)
+    {
+        $transport = (new TransportFactory())->fromConfig([
+            'transport' => 'smtp',
+            'host' => 'localhost',
+            'port' => $port,
+            'encryption' => $encryption,
+        ]);
+
+        self::assertSame($implicit, $transport->getStream()->isTLS());
+    }
+
+    public static function dataEncryption(): array
+    {
+        return [
+            'ssl on another port' => ['ssl', 2465, true],
+            'capitals' => ['SSL', '2465', true],
+            'ssl on the STARTTLS port' => ['ssl', 587, false],
+            'tls' => ['tls', 2525, false],
+            'not set' => [null, 2525, false],
+            'port 465' => ['tls', 465, true],
+        ];
+    }
+
+    public function testNullTransportSendsNothing()
+    {
+        $transport = (new TransportFactory())->fromConfig(['transport' => 'null']);
+        $sent = $transport->send((new Email())->from('a@example.com')->to('b@example.com')->text('Hello'));
+
+        self::assertInstanceOf(NullTransport::class, $transport);
+        self::assertStringContainsString('Hello', $sent->toString());
     }
 
     public function testSmtpUnknownAuthMode()
