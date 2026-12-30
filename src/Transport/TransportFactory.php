@@ -7,6 +7,7 @@ namespace Nip\Mail\Transport;
 use Symfony\Component\Mailer\Bridge\Amazon\Transport\SesTransportFactory;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mailer\Transport\Dsn;
+use Symfony\Component\Mailer\Transport\NullTransport;
 use Symfony\Component\Mailer\Transport\Smtp\Auth\AuthenticatorInterface;
 use Symfony\Component\Mailer\Transport\Smtp\Auth\CramMd5Authenticator;
 use Symfony\Component\Mailer\Transport\Smtp\Auth\LoginAuthenticator;
@@ -65,6 +66,14 @@ class TransportFactory
     }
 
     /**
+     * Accepts all messages and sends nothing, for tests and local work.
+     */
+    protected function createNullTransport(array $config): NullTransport
+    {
+        return new NullTransport();
+    }
+
+    /**
      * Create an instance of the SMTP Swift Transport driver.
      *
      * @return SmtpTransport
@@ -75,12 +84,9 @@ class TransportFactory
         // a developer has available. We will just pass this configured host.
         $transport = new SmtpTransport(
             $config['host'],
-            (int) ($config['port'] ?? 0)
+            (int) ($config['port'] ?? 0),
+            $this->usesImplicitTls($config) ? true : null
         );
-
-        //        if (!empty($config['encryption'])) {
-        //            $transport->setEncryption($config['encryption']);
-        //        }
 
         // Once we have the transport we will check for the presence of a username
         // and password. If we have it we will set the credentials on the Swift
@@ -92,6 +98,17 @@ class TransportFactory
         }
 
         return $this->configureSmtpTransport($transport, $config);
+    }
+
+    /**
+     * "ssl" encrypts from the first byte. For any other value Symfony switches to TLS
+     * as soon as the server offers it (STARTTLS), and always encrypts port 465.
+     */
+    private function usesImplicitTls(array $config): bool
+    {
+        // These ports only know STARTTLS, so "ssl" there would never connect
+        return in_array(strtolower((string) ($config['encryption'] ?? '')), ['ssl', 'smtps'], true)
+            && !in_array((int) ($config['port'] ?? 0), [25, 587], true);
     }
 
     /**

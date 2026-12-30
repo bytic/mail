@@ -28,8 +28,10 @@ return [
     | sending an e-mail. You will specify which one you are using for your
     | mailers below. You are free to add additional mailers as required.
     |
-    | Supported: "smtp", "sendmail", "mailgun", "ses",
-    |            "postmark", "log", "array"
+    | Supported: "smtp", "ses", "sendgrid", "null" (sends nothing)
+    |
+    | Encryption of "smtp": "ssl" encrypts from the start. With "tls" the connection
+    | is encrypted as soon as the server offers it.
     |
     */
 
@@ -55,6 +57,11 @@ return [
         'sendgrid' => [
             'transport' => 'sendgrid',
             'api_key' => env('SENDGRID_API_KEY'),
+        ],
+
+        // Sends nothing: MAIL_MAILER=none
+        'none' => [
+            'transport' => 'null',
         ],
     ],
 
