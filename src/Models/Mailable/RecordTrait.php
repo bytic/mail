@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nip\Mail\Models\Mailable;
 
 use Nip\Mail\Message;
+use Nip\Mail\Models\MergeTags\MergeTag;
 use Nip\Mail\Traits\MailableTrait;
 use Nip\Mail\Utility\Address;
 
@@ -50,9 +51,6 @@ trait RecordTrait
         $message->subject((string) $this->getSubject());
     }
 
-    /**
-     * @return ?string
-     */
     abstract public function getSubject(): ?string;
 
     /**
@@ -81,10 +79,10 @@ trait RecordTrait
     public function buildMailMessageMergeTags(&$message)
     {
         $mergeTags = $this->getMergeTags();
-        $body = $this->getBody();
+        $content = $this->getSubject().$this->getBody();
         foreach ($mergeTags as $tag => $value) {
-            $encapsulated = \Nip\Mail\Models\MergeTags\RecordTrait::encapsulate($tag);
-            if (false !== strpos($body, $encapsulated)) {
+            $encapsulated = MergeTag::encapsulate($tag);
+            if (false !== strpos($content, $encapsulated)) {
                 $message->addMergeTag($tag, $value);
             }
         }
