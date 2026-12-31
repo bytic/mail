@@ -107,4 +107,22 @@ class TransportFactoryTest extends AbstractTest
 
         self::assertStringContainsString('eu-central-1', (string) $transport);
     }
+
+    public function testDsnTransport()
+    {
+        $transport = (new TransportFactory())->fromConfig([
+            'transport' => 'dsn',
+            'dsn' => 'smtp://user:pass@smtp.example.com:2525',
+        ]);
+
+        self::assertSame('smtp://smtp.example.com:2525', (string) $transport);
+    }
+
+    public function testDsnTransportNeedsDsn()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('MAILER_DSN');
+
+        (new TransportFactory())->fromConfig(['transport' => 'dsn', 'dsn' => null]);
+    }
 }
