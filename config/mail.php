@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'smtp'),
+    'default' => env('MAIL_MAILER', env('MAILER_DSN') && !env('MAIL_HOST') ? 'dsn' : 'smtp'),
 
     /*
     |--------------------------------------------------------------------------
@@ -29,7 +29,7 @@ return [
     | sending an e-mail. You will specify which one you are using for your
     | mailers below. You are free to add additional mailers as required.
     |
-    | Supported: "smtp", "ses", "sendgrid", "null" (sends nothing)
+    | Supported: "smtp", "ses", "sendgrid", "dsn", "null" (sends nothing)
     |
     | Encryption of "smtp": "ssl" encrypts from the start. With "tls" the connection
     | is encrypted as soon as the server offers it.
@@ -58,6 +58,12 @@ return [
         'sendgrid' => [
             'transport' => 'sendgrid',
             'api_key' => env('SENDGRID_API_KEY'),
+        ],
+
+        // Symfony's setting, such as MAILER_DSN=smtp://user:pass@smtp.example.com:587
+        'dsn' => [
+            'transport' => 'dsn',
+            'dsn' => env('MAILER_DSN'),
         ],
 
         // Sends nothing: MAIL_MAILER=none

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nip\Mail\Transport;
 
 use Symfony\Component\Mailer\Bridge\Amazon\Transport\SesTransportFactory;
+use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mailer\Transport\Dsn;
 use Symfony\Component\Mailer\Transport\NullTransport;
@@ -63,6 +64,15 @@ class TransportFactory
         );
 
         return (new SesTransportFactory())->create($dsn);
+    }
+
+    protected function createDsnTransport(array $config): TransportInterface
+    {
+        if (empty($config['dsn'])) {
+            throw new \InvalidArgumentException('The mailer with the transport "dsn" has no DSN. Set MAILER_DSN.');
+        }
+
+        return Transport::fromDsn($config['dsn']);
     }
 
     /**
